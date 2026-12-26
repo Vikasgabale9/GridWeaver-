@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import StatCard from './StatCard'
 import GridMap from './GridMap'
 import EventLog from './EventLog'
 import RegionalBalancing from './RegionalBalancing'
-import mockNodes from '../data/mockNodes'
+import GridNodeManagement from './GridNodeManagement'
 
 import {
   getBatteries,
-  processTelemetry
+  processTelemetry,
+  getGridNodes
 } from '../services/api'
 
 import {
@@ -25,7 +26,9 @@ function Dashboard({ onUnauthorized }) {
   const [successMessage, setSuccessMessage] = useState('')
   const [processingId, setProcessingId] = useState(null)
 
-  const [nodes, setNodes] = useState(mockNodes)
+  const [nodes, setNodes] = useState([])
+  const [nodesLoading, setNodesLoading] = useState(true)
+  const [nodesError, setNodesError] = useState('')
 
   const [events, setEvents] = useState([])
 
@@ -45,7 +48,7 @@ function Dashboard({ onUnauthorized }) {
   ).length
 
 
-  const fetchBatteries = async () => {
+  const fetchBatteries = useCallback(async () => {
 
     try {
 
@@ -79,14 +82,26 @@ function Dashboard({ onUnauthorized }) {
 
       setLoading(false)
     }
-  }
+  }, [onUnauthorized])
 
+
+  const fetchGridNodes = useCallback(async () => {
+    try {
+      setNodesLoading(true)
+      setNodesError('')
+      const result = await getGridNodes({ page: 0, size: 100 })
+      setNodes(result.content || [])
+    } catch (err) {
+      if (err.message === 'UNAUTHORIZED') onUnauthorized()
+      else setNodesError(err.message || 'Unable to load grid nodes')
+    } finally {
+      setNodesLoading(false)
+    }
+  }, [onUnauthorized])
 
   useEffect(() => {
-
-    fetchBatteries()
-
-  }, [])
+    Promise.resolve().then(() => { fetchBatteries(); fetchGridNodes() })
+  }, [fetchBatteries, fetchGridNodes])
 
 
   useEffect(() => {
@@ -112,22 +127,12 @@ function Dashboard({ onUnauthorized }) {
             : 'UNKNOWN'
 
 
-        const updatedNodes =
-          currentNodes.map((node) =>
-
-            node.id === update.nodeId
-              ? {
-                  ...node,
-                  status: update.status,
-                  powerOutput: update.powerOutput,
-                  powerConsumption:
-                    update.powerConsumption,
-                  powerGeneration:
-                    update.powerGeneration
-                }
-              : node
-
-          )
+        const updatedNodes = currentNodes.map((node) =>
+          node.id === update.nodeId
+            ? { ...node, status: update.status, powerOutput: update.powerOutput,
+                powerConsumption: update.powerConsumption, powerGeneration: update.powerGeneration }
+            : node
+        )
 
 
         const newEvent = {
@@ -370,6 +375,9 @@ function Dashboard({ onUnauthorized }) {
       </section>
 
 
+      {nodesLoading && <p className="battery-message">Loading grid nodes…</p>}
+      {nodesError && <p className="battery-error">{nodesError}</p>}
+      <GridNodeManagement onUnauthorized={onUnauthorized} onNodesChanged={fetchGridNodes} />
 	  <GridMap nodes={nodes} />
 
 	  <RegionalBalancing

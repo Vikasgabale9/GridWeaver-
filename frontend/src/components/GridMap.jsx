@@ -1,17 +1,39 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   MapContainer,
   TileLayer,
   CircleMarker,
-  Popup
+  Popup,
+  useMap
 } from 'react-leaflet'
 
 import 'leaflet/dist/leaflet.css'
+import L from 'leaflet'
 
 import MapLegend from './MapLegend'
 import HeatmapLayer from './HeatmapLayer'
 
+
+
+function FitGridNodes({ nodes }) {
+  const map = useMap()
+  const coordinateKey = nodes.map(node => `${node.id}:${node.latitude}:${node.longitude}`).join('|')
+
+  useEffect(() => {
+    if (!coordinateKey) return
+    const points = coordinateKey.split('|').map(entry => {
+      const [, latitude, longitude] = entry.split(':')
+      return [Number(latitude), Number(longitude)]
+    })
+    const bounds = L.latLngBounds(points)
+    if (!bounds.isValid()) return
+    if (points.length === 1) map.setView(bounds.getCenter(), 12)
+    else map.fitBounds(bounds.pad(0.15), { maxZoom: 12 })
+  }, [map, coordinateKey])
+
+  return null
+}
 
 function GridMap({ nodes }) {
 
@@ -93,13 +115,15 @@ function GridMap({ nodes }) {
 
 
       <MapContainer
-        center={[12.9716, 77.5946]}
+        center={nodes.length > 0 ? [nodes[0].latitude, nodes[0].longitude] : [17.3850, 78.4867]}
         zoom={12}
         style={{
           height: '450px',
           width: '100%'
         }}
       >
+
+        <FitGridNodes nodes={nodes} />
 
         <TileLayer
           attribution='&copy; OpenStreetMap contributors'

@@ -702,3 +702,28 @@
     width: 100%;
   }
 }
+/* Grid node management */
+.grid-node-management { margin: 32px 0; padding: 24px; background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.grid-node-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+.grid-node-heading h2 { margin:0 0 6px; }
+.grid-node-heading p { color:#64748b; font-size:14px; }
+.grid-node-form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:22px; }
+.grid-node-form label { display:flex; flex-direction:column; gap:6px; color:#475569; font-size:13px; font-weight:600; }
+.grid-node-form input,.grid-node-form select,.grid-node-toolbar input,.grid-node-toolbar select { min-width:0; padding:10px 11px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; color:#1f2937; }
+.grid-node-description { grid-column:span 2; }
+.grid-node-form-actions { display:flex; align-items:end; gap:8px; }
+.grid-node-form-actions button,.grid-node-pagination button { border:0; border-radius:6px; padding:10px 15px; background:#1e3a5f; color:#fff; cursor:pointer; }
+.grid-node-form-actions button:disabled { opacity:.6; cursor:wait; }
+.grid-node-form-actions .secondary,.grid-node-pagination .secondary { background:#e2e8f0; color:#1e293b; }
+.grid-node-toolbar { display:flex; gap:10px; margin-bottom:12px; }
+.grid-node-toolbar input { flex:1; }
+.grid-node-error { padding:10px 12px; margin-bottom:12px; background:#fee2e2; color:#991b1b; border-radius:6px; }
+.node-status { font-weight:700; font-size:12px; }
+.node-status.active { color:#15803d; }.node-status.warning { color:#c2410c; }.node-status.offline { color:#b91c1c; }
+.node-action { border:0; background:transparent; color:#1d4ed8; cursor:pointer; margin-right:10px; font-weight:600; }
+.node-action.danger { color:#b91c1c; }
+.grid-node-pagination { display:flex; justify-content:space-between; align-items:center; padding-top:14px; color:#64748b; font-size:13px; }
+.grid-node-pagination div { display:flex; gap:8px; }
+.grid-node-pagination button:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:900px) { .grid-node-form { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .grid-node-management { padding:16px; } .grid-node-form { grid-template-columns:1fr; } .grid-node-description { grid-column:auto; } .grid-node-toolbar { flex-direction:column; } }

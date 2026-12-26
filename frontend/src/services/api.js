@@ -1,136 +1,43 @@
-const BASE_URL = 'http://localhost:8080'
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
+async function request(path, options = {}) {
+  const token = localStorage.getItem('token')
+  const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers }
+  const response = await fetch(`${BASE_URL}${path}`, { ...options, headers })
+  if (response.status === 401) {
+    localStorage.removeItem('token')
+    throw new Error('UNAUTHORIZED')
+  }
+  if (!response.ok) {
+    let message = `Request failed (${response.status})`
+    try { const body = await response.json(); message = body.message || message } catch { /* response has no JSON body */ }
+    throw new Error(message)
+  }
+  if (response.status === 204) return null
+  const contentType = response.headers.get('content-type') || ''
+  return contentType.includes('application/json') ? response.json() : response.text()
+}
 
 export async function loginUser(email, password) {
-
   const response = await fetch(`${BASE_URL}/auth/login`, {
-    method: 'POST',
-
-    headers: {
-      'Content-Type': 'application/json',
-    },
-
-    body: JSON.stringify({
-      email: email,
-      password: password,
-    }),
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
   })
-
-
-  if (!response.ok) {
-    throw new Error('Login failed')
-  }
-
-
-  const data = await response.json()
-
-  return data
+  if (!response.ok) throw new Error('Login failed')
+  return response.json()
 }
 
+export function getBatteries() { return request('/battery') }
+export function processTelemetry(batteryId) { return request(`/telemetry/${batteryId}`, { method: 'POST' }) }
+export function balancePower(zones) { return request('/balancing', { method: 'POST', body: JSON.stringify(zones) }) }
 
-export async function getBatteries() {
-
-  const token = localStorage.getItem('token')
-
-
-  const response = await fetch(`${BASE_URL}/battery`, {
-    method: 'GET',
-
-    headers: {
-      'Authorization': `Bearer ${token}`,
-    },
-  })
-
-
-  if (response.status === 401) {
-
-    localStorage.removeItem('token')
-
-    throw new Error('UNAUTHORIZED')
-  }
-
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch batteries')
-  }
-
-
-  const data = await response.json()
-
-  return data
+export function getGridNodes({ page = 0, size = 100, q = '', status = '' } = {}) {
+  const params = new URLSearchParams({ page: String(page), size: String(size), sortBy: 'name', direction: 'asc' })
+  if (q.trim()) params.set('q', q.trim())
+  if (status) params.set('status', status)
+  return request(`/grid-nodes?${params.toString()}`)
 }
-
-
-export async function processTelemetry(batteryId) {
-
-  const token = localStorage.getItem('token')
-
-
-  const response = await fetch(
-    `${BASE_URL}/telemetry/${batteryId}`,
-    {
-      method: 'POST',
-
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-    }
-  )
-
-
-  if (response.status === 401) {
-
-    localStorage.removeItem('token')
-
-    throw new Error('UNAUTHORIZED')
-  }
-
-
-  if (!response.ok) {
-    throw new Error('Failed to process telemetry')
-  }
-
-
-  const data = await response.text()
-
-  return data
-}
-
-
-export async function balancePower(zones) {
-
-  const token = localStorage.getItem('token')
-
-
-  const response = await fetch(
-    `${BASE_URL}/balancing`,
-    {
-      method: 'POST',
-
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
-
-      body: JSON.stringify(zones),
-    }
-  )
-
-
-  if (response.status === 401) {
-
-    localStorage.removeItem('token')
-
-    throw new Error('UNAUTHORIZED')
-  }
-
-
-  if (!response.ok) {
-    throw new Error('Unable to balance power')
-  }
-
-
-  const data = await response.json()
-
-  return data
-}
+export function createGridNode(payload) { return request('/grid-nodes', { method: 'POST', body: JSON.stringify(payload) }) }
+export function updateGridNode(id, payload) { return request(`/grid-nodes/${id}`, { method: 'PUT', body: JSON.stringify(payload) }) }
+export function updateGridNodeStatus(id, status) { return request(`/grid-nodes/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }) }
+export function deleteGridNode(id) { return request(`/grid-nodes/${id}`, { method: 'DELETE' }) }
