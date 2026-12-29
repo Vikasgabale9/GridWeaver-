@@ -16,3 +16,4 @@ frontend/.env*
 # General
 .DS_Store
 *.log
+.git-backup/
