@@ -5,10 +5,10 @@ import GridMap from './GridMap'
 import EventLog from './EventLog'
 import RegionalBalancing from './RegionalBalancing'
 import GridNodeManagement from './GridNodeManagement'
+import NodeTelemetryPanel from './NodeTelemetryPanel'
 
 import {
   getBatteries,
-  processTelemetry,
   getGridNodes
 } from '../services/api'
 
@@ -23,8 +23,7 @@ function Dashboard({ onUnauthorized }) {
   const [batteries, setBatteries] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [successMessage, setSuccessMessage] = useState('')
-  const [processingId, setProcessingId] = useState(null)
+  const [telemetryUpdate, setTelemetryUpdate] = useState(null)
 
   const [nodes, setNodes] = useState([])
   const [nodesLoading, setNodesLoading] = useState(true)
@@ -173,6 +172,9 @@ function Dashboard({ onUnauthorized }) {
 
         return updatedNodes
       })
+    }, (update) => {
+      setTelemetryUpdate(update)
+      fetchGridNodes()
     })
 
 
@@ -182,46 +184,8 @@ function Dashboard({ onUnauthorized }) {
 
     }
 
-  }, [])
+  }, [fetchGridNodes])
 
-
-  const handleTelemetry = async (batteryId) => {
-
-    try {
-
-      setProcessingId(batteryId)
-      setError('')
-      setSuccessMessage('')
-
-      await processTelemetry(batteryId)
-
-      await fetchBatteries()
-
-      setSuccessMessage(
-        `Telemetry processed successfully for Battery ${batteryId}`
-      )
-
-    } catch (error) {
-
-      console.error(
-        'Error processing telemetry:',
-        error
-      )
-
-      if (error.message === 'UNAUTHORIZED') {
-        onUnauthorized()
-        return
-      }
-
-      setError(
-        'Unable to process battery telemetry'
-      )
-
-    } finally {
-
-      setProcessingId(null)
-    }
-  }
 
 
   return (
@@ -258,12 +222,6 @@ function Dashboard({ onUnauthorized }) {
 
         <h2>Battery Overview</h2>
 
-        {successMessage && (
-          <p className="battery-success">
-            {successMessage}
-          </p>
-        )}
-
         {loading && (
           <p className="battery-message">
             Loading battery data...
@@ -291,7 +249,6 @@ function Dashboard({ onUnauthorized }) {
                   <th>Capacity</th>
                   <th>Voltage</th>
                   <th>State</th>
-                  <th>Action</th>
                 </tr>
 
               </thead>
@@ -336,29 +293,6 @@ function Dashboard({ onUnauthorized }) {
 
                     </td>
 
-                    <td>
-
-                      <button
-                        className="telemetry-button"
-                        onClick={() =>
-                          handleTelemetry(
-                            battery.id
-                          )
-                        }
-                        disabled={
-                          processingId ===
-                          battery.id
-                        }
-                      >
-
-                        {processingId ===
-                        battery.id
-                          ? 'Processing...'
-                          : 'Process Telemetry'}
-
-                      </button>
-
-                    </td>
 
                   </tr>
 
@@ -379,6 +313,8 @@ function Dashboard({ onUnauthorized }) {
       {nodesError && <p className="battery-error">{nodesError}</p>}
       <GridNodeManagement onUnauthorized={onUnauthorized} onNodesChanged={fetchGridNodes} />
 	  <GridMap nodes={nodes} />
+
+      <NodeTelemetryPanel nodes={nodes} onUnauthorized={onUnauthorized} telemetryUpdate={telemetryUpdate} />
 
 	  <RegionalBalancing
 	    onUnauthorized={onUnauthorized}

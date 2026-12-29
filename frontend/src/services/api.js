@@ -41,3 +41,17 @@ export function createGridNode(payload) { return request('/grid-nodes', { method
 export function updateGridNode(id, payload) { return request(`/grid-nodes/${id}`, { method: 'PUT', body: JSON.stringify(payload) }) }
 export function updateGridNodeStatus(id, status) { return request(`/grid-nodes/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }) }
 export function deleteGridNode(id) { return request(`/grid-nodes/${id}`, { method: 'DELETE' }) }
+
+export function getLatestTelemetry(nodeId) {
+  return request(`/telemetry/nodes/${nodeId}/latest`)
+}
+export function getTelemetryHistory(nodeId, { page = 0, size = 10 } = {}) {
+  const params = new URLSearchParams({ page: String(page), size: String(size) })
+  return request(`/telemetry/nodes/${nodeId}/readings?${params.toString()}`)
+}
+export function simulateNodeTelemetry(nodeId) {
+  return request(`/telemetry/nodes/${nodeId}/simulate`, { method: 'POST' })
+}
+export function submitNodeTelemetry(nodeId, payload) {
+  return request(`/telemetry/nodes/${nodeId}/readings`, { method: 'POST', body: JSON.stringify(payload) })
+}
