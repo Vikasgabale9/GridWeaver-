@@ -1,6 +1,7 @@
 package com.gridweaver.service;
 
 import com.gridweaver.dto.GridNodeUpdateDTO;
+import com.gridweaver.dto.TelemetryEvent;
 import com.gridweaver.dto.TelemetryIngestRequest;
 import com.gridweaver.dto.TelemetryResponse;
 import com.gridweaver.entity.GridNode;
@@ -12,6 +13,7 @@ import com.gridweaver.exception.ResourceNotFoundException;
 import com.gridweaver.repository.GridNodeRepository;
 import com.gridweaver.repository.TelemetryMeasurementRepository;
 import java.time.Instant;
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -19,7 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
+import com.gridweaver.outbox.TelemetryOutboxService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -30,7 +32,7 @@ public class TelemetryServiceImpl implements TelemetryService {
     private static final double THREE_PHASE_FACTOR = Math.sqrt(3.0);
     private final GridNodeRepository nodeRepository;
     private final TelemetryMeasurementRepository telemetryRepository;
-    private final SimpMessagingTemplate messagingTemplate;
+    private final TelemetryOutboxService telemetryOutboxService;
     private final double warningTemperatureC;
     private final double criticalTemperatureC;
     private final double nominalFrequencyHz;
@@ -38,14 +40,14 @@ public class TelemetryServiceImpl implements TelemetryService {
 
     public TelemetryServiceImpl(GridNodeRepository nodeRepository,
             TelemetryMeasurementRepository telemetryRepository,
-            SimpMessagingTemplate messagingTemplate,
+            TelemetryOutboxService telemetryOutboxService,
             @Value("${gridweaver.telemetry.warning-temperature-c:70}") double warningTemperatureC,
             @Value("${gridweaver.telemetry.critical-temperature-c:90}") double criticalTemperatureC,
             @Value("${gridweaver.telemetry.nominal-frequency-hz:50}") double nominalFrequencyHz,
             @Value("${gridweaver.telemetry.frequency-tolerance-hz:1}") double frequencyToleranceHz) {
         this.nodeRepository = nodeRepository;
         this.telemetryRepository = telemetryRepository;
-        this.messagingTemplate = messagingTemplate;
+        this.telemetryOutboxService = telemetryOutboxService;
         this.warningTemperatureC = warningTemperatureC;
         this.criticalTemperatureC = criticalTemperatureC;
         this.nominalFrequencyHz = nominalFrequencyHz;
@@ -92,10 +94,11 @@ public class TelemetryServiceImpl implements TelemetryService {
         }
 
         TelemetryResponse response = toResponse(saved);
-        messagingTemplate.convertAndSend("/topic/telemetry", response);
-        messagingTemplate.convertAndSend("/topic/grid", new GridNodeUpdateDTO(
+        GridNodeUpdateDTO gridUpdate = new GridNodeUpdateDTO(
                 node.getId(), node.getStatus().name(), activePowerW / 1000.0,
-                activePowerW / 1000.0, 0.0));
+                activePowerW / 1000.0, 0.0);
+        TelemetryEvent event = new TelemetryEvent(UUID.randomUUID(), Instant.now(), response, gridUpdate);
+        telemetryOutboxService.enqueue(event);
         return response;
     }
 

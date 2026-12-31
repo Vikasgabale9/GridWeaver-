@@ -77,6 +77,14 @@ public class GlobalExceptionHandler {
         return response(HttpStatus.BAD_REQUEST, ex.getMessage(), request, Map.of());
     }
 
+    @ExceptionHandler(TelemetryEventPublishingException.class)
+    public ResponseEntity<ApiError> handleTelemetryPublishingFailure(
+            TelemetryEventPublishingException ex, HttpServletRequest request) {
+        log.error("Telemetry event could not be acknowledged by Kafka for request {}", request.getRequestURI(), ex);
+        return response(HttpStatus.SERVICE_UNAVAILABLE,
+                "Telemetry could not be accepted because the event pipeline is temporarily unavailable", request, Map.of());
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleUnexpected(Exception ex, HttpServletRequest request) {
         // Log the stack trace internally, but never expose implementation details to clients.

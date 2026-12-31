@@ -3,12 +3,13 @@ package com.gridweaver.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gridweaver.dto.TelemetryIngestRequest;
 import com.gridweaver.dto.TelemetryResponse;
+import com.gridweaver.dto.TelemetryEvent;
+import com.gridweaver.outbox.TelemetryOutboxService;
 import com.gridweaver.entity.GridNode;
 import com.gridweaver.entity.TelemetryMeasurement;
 import com.gridweaver.enums.GridNodeStatus;
@@ -20,15 +21,13 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.server.ResponseStatusException;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
 class TelemetryServiceImplTest {
     private GridNodeRepository nodeRepository;
     private TelemetryMeasurementRepository telemetryRepository;
-    private SimpMessagingTemplate messagingTemplate;
+    private TelemetryOutboxService telemetryOutboxService;
     private TelemetryServiceImpl service;
     private GridNode node;
 
@@ -36,8 +35,8 @@ class TelemetryServiceImplTest {
     void setUp() {
         nodeRepository = Mockito.mock(GridNodeRepository.class);
         telemetryRepository = Mockito.mock(TelemetryMeasurementRepository.class);
-        messagingTemplate = Mockito.mock(SimpMessagingTemplate.class);
-        service = new TelemetryServiceImpl(nodeRepository, telemetryRepository, messagingTemplate, 70, 90, 50, 1);
+        telemetryOutboxService = Mockito.mock(TelemetryOutboxService.class);
+        service = new TelemetryServiceImpl(nodeRepository, telemetryRepository, telemetryOutboxService, 70, 90, 50, 1);
         node = new GridNode();
         node.setId(7L);
         node.setCode("NODE-007");
@@ -60,7 +59,7 @@ class TelemetryServiceImplTest {
     }
 
     @Test
-    void persistsNormalReadingAndPublishesUpdates() {
+    void persistsNormalReadingAndQueuesKafkaOutboxEvent() {
         TelemetryIngestRequest request = request(230, 10, 0.95, 50, 35, TelemetryPhase.SINGLE_PHASE);
         TelemetryResponse response = service.ingest(7L, request);
 
@@ -68,8 +67,7 @@ class TelemetryServiceImplTest {
         assertEquals(TelemetrySeverity.NORMAL, response.severity());
         assertEquals("API", response.source());
         verify(telemetryRepository).save(any(TelemetryMeasurement.class));
-        verify(messagingTemplate).convertAndSend(eq("/topic/telemetry"), any(TelemetryResponse.class));
-        verify(messagingTemplate).convertAndSend(eq("/topic/grid"), any(Object.class));
+        verify(telemetryOutboxService).enqueue(any(TelemetryEvent.class));
     }
 
     @Test
