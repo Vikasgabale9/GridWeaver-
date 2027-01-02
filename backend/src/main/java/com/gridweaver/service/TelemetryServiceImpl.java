@@ -1,3 +1,49 @@
+
+/**
+ * Telemetry Service Implementation for the GridWeaver application.
+ *
+ * This class is responsible for managing telemetry-related business
+ * operations and coordinating communication between different
+ * application components.
+ *
+ * The service handles incoming telemetry requests, validates input
+ * parameters, processes event information, and coordinates persistence
+ * operations through the appropriate repository interfaces.
+ *
+ * It provides a centralized location for telemetry processing logic
+ * while maintaining separation of concerns between controllers,
+ * services, repositories, and external messaging infrastructure.
+ *
+ * The implementation is designed to support reliable event processing,
+ * consistent application behaviour, maintainable business logic,
+ * and predictable error handling.
+ *
+ * Additional responsibilities include handling invalid input,
+ * managing unexpected processing failures, maintaining useful
+ * application logs, and supporting integration with asynchronous
+ * event-driven communication systems.
+ *
+ * Transaction management should ensure that related database
+ * operations remain consistent and that partial failures do not
+ * leave application data in an unexpected state.
+ *
+ * Telemetry events should be processed carefully to avoid duplicate
+ * operations and unnecessary database interactions.
+ *
+ * The service should remain compatible with the existing GridWeaver
+ * architecture and follow established project coding conventions.
+ *
+ * Future enhancements may include improved monitoring, performance
+ * optimization, event tracing, enhanced validation, and expanded
+ * automated testing.
+ *
+ * All methods should prioritize readability, maintainability,
+ * reliability, security, and efficient resource utilization.
+ */
+
+
+
+
 package com.gridweaver.service;
 
 import com.gridweaver.dto.GridNodeUpdateDTO;
