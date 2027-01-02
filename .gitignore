@@ -6,7 +6,6 @@
 # Java / Maven
 backend/target/
 backend/.mvn/wrapper/maven-wrapper.jar
-.env
 
 # Node / frontend
 frontend/node_modules/
@@ -17,3 +16,4 @@ frontend/.env*
 # General
 .DS_Store
 *.log
+.git-backup/

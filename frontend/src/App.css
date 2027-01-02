@@ -771,3 +771,16 @@
   .telemetry-controls { align-items: stretch; flex-direction: column; width: 100%; }
   .telemetry-controls select, .telemetry-controls button { width: 100%; }
 }
+
+
+/* Phase 5: Battery intelligence */
+.battery-intelligence-controls, .battery-intelligence-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0 16px; }
+.battery-intelligence-controls select { min-width:220px; padding:9px 12px; border:1px solid #cbd5e1; border-radius:6px; background:inherit; color:inherit; }
+.battery-intelligence-controls button, .battery-intelligence-actions button { padding:9px 13px; border:0; border-radius:6px; background:#2563eb; color:#fff; cursor:pointer; }
+.battery-intelligence-actions button:disabled, .battery-intelligence-controls button:disabled { opacity:.45; cursor:not-allowed; }
+.battery-intelligence-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:16px 0; }
+.battery-intelligence-metrics article { display:flex; flex-direction:column; gap:8px; padding:15px; border:1px solid #e2e8f0; border-radius:9px; background:rgba(148,163,184,.08); }
+.battery-intelligence-metrics article span { color:#64748b; font-size:.85rem; }
+.battery-intelligence-metrics article strong { font-size:1.25rem; }
+.battery-alerts { margin:14px 0; padding:12px 15px; border-left:4px solid #f59e0b; background:rgba(245,158,11,.09); border-radius:5px; }
+.battery-alerts ul { margin:8px 0 0; padding-left:20px; }

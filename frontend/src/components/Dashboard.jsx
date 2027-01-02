@@ -6,6 +6,7 @@ import EventLog from './EventLog'
 import RegionalBalancing from './RegionalBalancing'
 import GridNodeManagement from './GridNodeManagement'
 import NodeTelemetryPanel from './NodeTelemetryPanel'
+import BatteryIntelligencePanel from './BatteryIntelligencePanel'
 
 import {
   getBatteries,
@@ -24,6 +25,7 @@ function Dashboard({ onUnauthorized }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [telemetryUpdate, setTelemetryUpdate] = useState(null)
+  const [batteryUpdate, setBatteryUpdate] = useState(null)
 
   const [nodes, setNodes] = useState([])
   const [nodesLoading, setNodesLoading] = useState(true)
@@ -175,6 +177,9 @@ function Dashboard({ onUnauthorized }) {
     }, (update) => {
       setTelemetryUpdate(update)
       fetchGridNodes()
+    }, (event) => {
+      setBatteryUpdate(event)
+      fetchBatteries()
     })
 
 
@@ -184,7 +189,7 @@ function Dashboard({ onUnauthorized }) {
 
     }
 
-  }, [fetchGridNodes])
+  }, [fetchGridNodes, fetchBatteries])
 
 
 
@@ -311,6 +316,7 @@ function Dashboard({ onUnauthorized }) {
 
       {nodesLoading && <p className="battery-message">Loading grid nodes…</p>}
       {nodesError && <p className="battery-error">{nodesError}</p>}
+      <BatteryIntelligencePanel batteries={batteries} batteryUpdate={batteryUpdate} onUnauthorized={onUnauthorized} onBatteriesChanged={fetchBatteries} />
       <GridNodeManagement onUnauthorized={onUnauthorized} onNodesChanged={fetchGridNodes} />
 	  <GridMap nodes={nodes} />
 

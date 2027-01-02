@@ -55,3 +55,20 @@ export function simulateNodeTelemetry(nodeId) {
 export function submitNodeTelemetry(nodeId, payload) {
   return request(`/telemetry/nodes/${nodeId}/readings`, { method: 'POST', body: JSON.stringify(payload) })
 }
+
+export function submitBatteryTelemetry(batteryId, payload) {
+  return request(`/battery/${batteryId}/intelligence/telemetry`, { method: 'POST', body: JSON.stringify(payload) })
+}
+export function simulateBatteryTelemetry(batteryId) {
+  return request(`/battery/${batteryId}/intelligence/simulate`, { method: 'POST' })
+}
+export function getLatestBatteryTelemetry(batteryId) {
+  return request(`/battery/${batteryId}/intelligence/latest`)
+}
+export function getBatteryTelemetryHistory(batteryId, { page = 0, size = 10 } = {}) {
+  const params = new URLSearchParams({ page: String(page), size: String(size) })
+  return request(`/battery/${batteryId}/intelligence/history?${params.toString()}`)
+}
+export function changeBatteryState(batteryId, action) {
+  return request(`/battery/${batteryId}/intelligence/state`, { method: 'PATCH', body: JSON.stringify({ action }) })
+}

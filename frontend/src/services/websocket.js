@@ -8,7 +8,7 @@ function getBrokerUrl() {
   return `${apiUrl.replace(/^http/, 'ws').replace(/\/$/, '')}/ws`
 }
 
-export function connectGridWebSocket(onGridUpdate, onTelemetryUpdate = () => {}) {
+export function connectGridWebSocket(onGridUpdate, onTelemetryUpdate = () => {}, onBatteryEvent = () => {}) {
   if (stompClient?.active) return
 
   stompClient = new Client({
@@ -22,6 +22,10 @@ export function connectGridWebSocket(onGridUpdate, onTelemetryUpdate = () => {})
       stompClient.subscribe('/topic/telemetry', (message) => {
         try { onTelemetryUpdate(JSON.parse(message.body)) }
         catch (error) { console.error('Invalid telemetry message', error) }
+      })
+      stompClient.subscribe('/topic/batteries', (message) => {
+        try { onBatteryEvent(JSON.parse(message.body)) }
+        catch (error) { console.error('Invalid battery event message', error) }
       })
     },
     onStompError: (frame) => console.error('WebSocket STOMP error:', frame.headers.message),

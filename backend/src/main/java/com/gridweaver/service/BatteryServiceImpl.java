@@ -207,6 +207,18 @@ public class BatteryServiceImpl implements BatteryService {
         existingBattery.setBatteryType(updatedBattery.getBatteryType());
         existingBattery.setCapacity(updatedBattery.getCapacity());
         existingBattery.setVoltage(updatedBattery.getVoltage());
+        if (updatedBattery.getRatedCapacityAh() != null) existingBattery.setRatedCapacityAh(updatedBattery.getRatedCapacityAh());
+        if (updatedBattery.getRemainingCapacityAh() != null) existingBattery.setRemainingCapacityAh(updatedBattery.getRemainingCapacityAh());
+        if (updatedBattery.getStateOfChargePercent() != null) existingBattery.setStateOfChargePercent(updatedBattery.getStateOfChargePercent());
+        if (updatedBattery.getStateOfHealthPercent() != null) existingBattery.setStateOfHealthPercent(updatedBattery.getStateOfHealthPercent());
+        if (updatedBattery.getTemperatureC() != null) existingBattery.setTemperatureC(updatedBattery.getTemperatureC());
+        if ((existingBattery.getRatedCapacityAh() == null) != (existingBattery.getRemainingCapacityAh() == null)) {
+            throw new IllegalArgumentException("ratedCapacityAh and remainingCapacityAh must be configured together");
+        }
+        if (existingBattery.getRatedCapacityAh() != null && existingBattery.getRemainingCapacityAh() != null
+                && existingBattery.getRemainingCapacityAh() > existingBattery.getRatedCapacityAh()) {
+            throw new IllegalArgumentException("Remaining capacity cannot exceed rated capacity");
+        }
 
         Battery savedBattery = batteryRepository.save(existingBattery);
 
@@ -393,6 +405,11 @@ public class BatteryServiceImpl implements BatteryService {
         dto.setBatteryType(battery.getBatteryType());
         dto.setCapacity(battery.getCapacity());
         dto.setVoltage(battery.getVoltage());
+        dto.setRatedCapacityAh(battery.getRatedCapacityAh());
+        dto.setRemainingCapacityAh(battery.getRemainingCapacityAh());
+        dto.setStateOfChargePercent(battery.getStateOfChargePercent());
+        dto.setStateOfHealthPercent(battery.getStateOfHealthPercent());
+        dto.setTemperatureC(battery.getTemperatureC());
 
         // Added for State Machine
         dto.setState(battery.getState());
@@ -413,9 +430,28 @@ public class BatteryServiceImpl implements BatteryService {
         battery.setBatteryType(dto.getBatteryType());
         battery.setCapacity(dto.getCapacity());
         battery.setVoltage(dto.getVoltage());
+        battery.setRatedCapacityAh(dto.getRatedCapacityAh());
+        battery.setRemainingCapacityAh(dto.getRemainingCapacityAh());
+        battery.setStateOfChargePercent(dto.getStateOfChargePercent());
+        battery.setStateOfHealthPercent(dto.getStateOfHealthPercent());
+        battery.setTemperatureC(dto.getTemperatureC());
 
         // Added for State Machine
-        battery.setState(dto.getState());
+        battery.setState(dto.getState() == null ? com.gridweaver.enums.BatteryState.IDLE : dto.getState());
+        if ((dto.getRatedCapacityAh() == null) != (dto.getRemainingCapacityAh() == null)) {
+            throw new IllegalArgumentException("ratedCapacityAh and remainingCapacityAh must be configured together");
+        }
+        if (dto.getRatedCapacityAh() != null && dto.getRemainingCapacityAh() != null
+                && dto.getRemainingCapacityAh() > dto.getRatedCapacityAh()) {
+            throw new IllegalArgumentException("Remaining capacity cannot exceed rated capacity");
+        }
+        if (dto.getStateOfChargePercent() != null && dto.getRatedCapacityAh() != null
+                && dto.getRemainingCapacityAh() != null) {
+            double calculatedSoc = 100.0 * dto.getRemainingCapacityAh() / dto.getRatedCapacityAh();
+            if (Math.abs(calculatedSoc - dto.getStateOfChargePercent()) > 1.0) {
+                throw new IllegalArgumentException("SOC must be consistent with remaining and rated capacity");
+            }
+        }
 
         if (dto.getCustomerId() != null) {
 
